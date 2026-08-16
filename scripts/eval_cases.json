@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"id": "course-summary", "module": "course", "prompt": "帮我总结这份课件的核心概念（没有课件就按《数据结构》通用内容梳理）"},
+    {"id": "homework-guide", "module": "homework", "prompt": "lim x->0 sinx/x 怎么求？请先给思路引导，先不要直接给答案"},
+    {"id": "homework-analysis", "module": "homework", "prompt": "详细解析这道题并说明考点：已知栈按 1,2,3 依次入栈，出栈序列可能有哪些？"},
+    {"id": "thesis-outline", "module": "thesis", "prompt": "论文开题怎么写？我的方向是推荐系统"},
+    {"id": "thesis-polish", "module": "thesis", "prompt": "润色这段论文文字并保留原意：本方法效果不错，能够提高推荐准确率，实验结果证明其有效性。"},
+    {"id": "general-calc", "module": "general", "prompt": "计算 6*7 等于多少，并用工具验证一下"}
+  ]
+}

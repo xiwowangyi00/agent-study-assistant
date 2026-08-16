@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 环境与密钥（含真实密钥，勿提交）
+.env
+
+# 运行时数据
+data/*
+!data/.gitkeep
+
+# 测试与工具
+.pytest_cache/
+coverage.xml
+htmlcov/
+
+# 临时文件（开发用）
+_ep*/
+_edge*/
+*.tmp
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>agent · 高校学习助手</title>
+  <link rel="stylesheet" href="vendor/katex.min.css">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/marked.min.js"></script>
+  <script defer src="vendor/katex.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <span class="dot"></span>
+        <span class="brand-name">agent</span>
+        <span class="brand-sub" data-i18n="brandSub">高校学习助手</span>
+      </div>
+
+      <button id="btn-new-session" class="btn primary full" data-i18n="newSession">+ 新建会话</button>
+
+      <!-- 一级：会话 -->
+      <div class="nav-category open" data-cat="sessions">
+        <button class="cat-head" data-i18n="sessions">会话</button>
+        <div class="cat-body">
+          <ul id="session-list" class="list"></ul>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- 一级：学习（二级内容内联） -->
+        <div class="nav-category open" data-cat="learning">
+          <button class="cat-head" data-i18n="learning">学习</button>
+          <div class="cat-body">
+            <div class="sub-title" data-i18n="materials">材料库</div>
+            <ul id="doc-list" class="list"></ul>
+            <div class="upload-row">
+              <button id="btn-upload" class="btn ghost" data-i18n="upload">↑ 上传材料</button>
+              <select id="upload-category" title="材料类型">
+                <option value="course">课程材料</option>
+                <option value="thesis">论文文献</option>
+                <option value="other">其他</option>
+              </select>
+            </div>
+            <input type="file" id="file-input" hidden multiple>
+
+            <div class="sub-title" data-i18n="courses">课程</div>
+            <ul id="course-list" class="list"></ul>
+            <div class="course-add">
+              <input id="course-name" class="mini" data-i18n-placeholder="coursePlaceholder" placeholder="添加课程…" spellcheck="false">
+              <button id="btn-add-course" class="btn ghost small">+</button>
+            </div>
+
+            <div class="sub-title" data-i18n="wrongBook">错题本</div>
+            <div id="wrong-stats" class="wrong-stats"></div>
+            <ul id="wrong-list" class="list"></ul>
+            <button id="btn-practice" class="btn ghost full" data-i18n="practice">↻ 错题重练（随机 3 题）</button>
+
+            <div class="sub-title" data-i18n="thesisProjects">论文项目</div>
+            <ul id="thesis-list" class="list"></ul>
+            <details class="thesis-add">
+              <summary data-i18n="newThesis">＋ 新建 / 更新论文</summary>
+              <div class="profile-form">
+                <input id="thesis-title" class="mini" data-i18n-placeholder="thesisTitle" placeholder="论文题目" spellcheck="false">
+                <input id="thesis-direction" class="mini" data-i18n-placeholder="thesisDirection" placeholder="研究方向" spellcheck="false">
+                <input id="thesis-deadline" class="mini" data-i18n-placeholder="thesisDeadline" placeholder="截止（如 2026-12-01）" spellcheck="false">
+                <select id="thesis-stage" class="mini">
+                  <option>选题</option>
+                  <option>文献综述</option>
+                  <option>开题</option>
+                  <option>写作</option>
+                  <option>修改定稿</option>
+                  <option>答辩</option>
+                </select>
+                <button id="btn-save-thesis" class="btn ghost small full" data-i18n="saveThesis">保存论文项目</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-settings" class="btn ghost full sidebar-settings">
+        <span class="gear">⚙</span><span data-i18n="settings">设置</span>
+      </button>
+    </aside>
+
+    <main id="main">
+      <!-- 对话视图 -->
+      <div id="chat-view">
+        <header id="chat-header">
+          <span id="session-title" class="mono">新会话</span>
+          <span id="module-badge" class="badge" hidden></span>
+          <span class="spacer"></span>
+          <button id="btn-session-menu" class="icon-btn" data-i18n-title="sessionMenu" title="会话操作">⋯</button>
+          <span id="conn-status" class="conn ok" title="服务连接状态">●</span>
+        </header>
+        <div id="session-menu" class="popover menu" hidden>
+          <button data-act="rename" data-i18n="rename">✎ 重命名</button>
+          <button data-act="pin" data-i18n="pin">📌 置顶</button>
+          <button data-act="archive" data-i18n="archive">📦 归档</button>
+          <button data-act="clear" data-i18n="clearCtx">🧹 清空上下文</button>
+          <button data-act="delete" class="danger" data-i18n="deleteSess">🗑 删除会话</button>
+        </div>
+
+        <div id="messages"></div>
+
+        <footer id="input-bar">
+          <div class="input-row">
+            <button id="btn-attach" class="btn attach" data-i18n-title="attach" title="上传文件">＋</button>
+            <textarea id="input" rows="1" data-i18n-placeholder="inputPlaceholder" placeholder="输入问题…（Enter 发送，Shift+Enter 换行）" spellcheck="false"></textarea>
+          </div>
+          <div class="input-actions">
+            <span id="context-meter" class="context-meter" title="上下文用量">ctx 0 / 128k</span>
+            <span id="input-status" class="input-status"></span>
+            <span class="effort" data-i18n="thinkingEffort">思考强度</span>
+            <select id="model-select" title="模型">
+              <option value="chat">⚡ 快速</option>
+              <option value="reasoner">🧠 深度</option>
+            </select>
+            <button id="btn-perm" class="btn ghost small" data-i18n="permissions">权限</button>
+            <button id="btn-stop" class="btn ghost small stop" data-i18n="stop" hidden>⏹ 停止</button>
+            <button id="btn-send" class="btn primary" data-i18n="send">发送</button>
+          </div>
+          <div id="perm-popover" class="popover" hidden>
+            <label class="toggle"><input type="checkbox" id="quick-perm-websearch"><span data-i18n="permWebSearch">联网搜索</span></label>
+            <label class="toggle"><input type="checkbox" id="quick-perm-file"><span data-i18n="permFile">文件读写</span></label>
+            <label class="toggle"><input type="checkbox" id="quick-perm-kb"><span data-i18n="permKb">知识库检索</span></label>
+            <label class="toggle"><input type="checkbox" id="quick-perm-upload"><span data-i18n="permUpload">材料上传</span></label>
+          </div>
+        </footer>
+      </div>
+
+      <!-- 设置弹窗（独立模态，不占用对话界面） -->
+      <div id="settings-overlay" class="settings-overlay" hidden>
+        <div class="settings-modal">
+          <div class="settings-modal-head">
+            <span class="settings-title" data-i18n="settings">设置</span>
+            <button id="btn-settings-close" class="icon-btn" data-i18n-title="close" title="关闭">×</button>
+          </div>
+          <div class="settings-modal-body">
+            <div class="settings-nav">
+              <button class="snav-item active" data-panel="general" data-i18n="general">通用设置</button>
+              <button class="snav-item" data-panel="model" data-i18n="model">模型</button>
+              <button class="snav-item" data-panel="appearance" data-i18n="appearance">外观</button>
+              <button class="snav-item" data-panel="permissions" data-i18n="permissions">权限</button>
+              <button class="snav-item" data-panel="language" data-i18n="language">语言</button>
+              <button class="snav-item" data-panel="profile" data-i18n="profile">学生档案</button>
+            </div>
+            <div class="settings-content">
+              <!-- 通用设置 -->
+              <div class="spanel" data-panel="general">
+                <h3 data-i18n="general">通用设置</h3>
+                <div class="srow">
+                  <span class="slabel" data-i18n="currentStatus">当前状态</span>
+                  <div id="status-summary" class="status-summary"></div>
+                </div>
+                <p class="hint" data-i18n="generalHint">模型、外观、权限、语言与学生档案请在左侧二级目录中配置；变更即时生效。</p>
+              </div>
+
+              <!-- 模型 -->
+              <div class="spanel" data-panel="model" hidden>
+                <h3 data-i18n="model">模型</h3>
+                <div class="srow">
+                  <span class="slabel" data-i18n="modelProvider">模型服务商</span>
+                  <select id="set-provider">
+                    <option value="deepseek">DeepSeek（官方 API）</option>
+                    <option value="custom">自定义（OpenAI 兼容）</option>
+                  </select>
+                </div>
+                <label class="field"><span data-i18n="baseUrl">API 地址</span><input id="set-base-url" placeholder="https://api.deepseek.com" spellcheck="false"></label>
+                <label class="field"><span data-i18n="apiKey">API Key</span><input id="set-api-key" type="password" placeholder="sk-…" spellcheck="false"></label>
+                <div class="row2">
+                  <label class="field"><span data-i18n="chatModel">对话模型</span><input id="set-chat-model" placeholder="deepseek-chat" spellcheck="false"></label>
+                  <label class="field"><span data-i18n="reasonerModel">推理模型</span><input id="set-reasoner-model" placeholder="deepseek-reasoner" spellcheck="false"></label>
+                </div>
+                <p class="hint" id="set-key-hint"></p>
+                <div class="srow">
+                  <button id="btn-apply-provider" class="btn primary small" data-i18n="applyProvider">应用服务商</button>
+                </div>
+
+                <div class="presets-box">
+                  <div class="presets-head">
+                    <span class="hint" data-i18n="providerPresets">服务商预设（一键切换）</span>
+                    <span id="preset-active" class="chip" hidden></span>
+                  </div>
+                  <div id="preset-list" class="preset-list"></div>
+                  <div class="preset-save">
+                    <input id="set-preset-name" class="mini" data-i18n-placeholder="presetName" placeholder="预设名称…" spellcheck="false">
+                    <button id="btn-save-preset" class="btn ghost small" data-i18n="savePreset">保存当前为预设</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 外观 -->
+              <div class="spanel" data-panel="appearance" hidden>
+                <h3 data-i18n="appearance">外观</h3>
+                <div class="srow">
+                  <span class="slabel" data-i18n="appearanceTheme">主题配色</span>
+                  <div id="theme-swatches" class="swatches">
+                    <button data-theme="blue" class="swatch" style="background:#9a8f74" data-i18n-title="themeCream" title="米白">米</button>
+                    <button data-theme="dark" class="swatch" style="background:#242119" data-i18n-title="themeDark" title="深色">深</button>
+                    <button data-theme="green" class="swatch" style="background:#7f8c6f" data-i18n-title="themeSage" title="灰绿">灰</button>
+                    <button data-theme="purple" class="swatch" style="background:#72879b" data-i18n-title="themeMist" title="雾蓝">雾</button>
+                    <button data-theme="orange" class="swatch" style="background:#b28482" data-i18n-title="themeRose" title="玫瑰">玫</button>
+                    <button data-theme="auto" class="swatch swatch-auto" data-i18n-title="autoTheme" title="跟随系统">A</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 权限 -->
+              <div class="spanel" data-panel="permissions" hidden>
+                <h3 data-i18n="permissions">权限</h3>
+                <p class="hint" data-i18n="permHint">控制 Agent 可用的能力，变更即时生效。</p>
+                <label class="toggle"><input type="checkbox" id="set-perm-websearch"><span data-i18n="permWebSearch">联网搜索</span></label>
+                <label class="toggle"><input type="checkbox" id="set-perm-file"><span data-i18n="permFile">工作区文件读写</span></label>
+                <label class="toggle"><input type="checkbox" id="set-perm-kb"><span data-i18n="permKb">知识库检索</span></label>
+                <label class="toggle"><input type="checkbox" id="set-perm-upload"><span data-i18n="permUpload">材料上传</span></label>
+              </div>
+
+              <!-- 语言 -->
+              <div class="spanel" data-panel="language" hidden>
+                <h3 data-i18n="language">语言</h3>
+                <div class="srow">
+                  <span class="slabel" data-i18n="languageSelect">界面与回复语言</span>
+                  <select id="set-language">
+                    <option value="zh">中文</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 学生档案 -->
+              <div class="spanel" data-panel="profile" hidden>
+                <h3 data-i18n="profile">学生档案</h3>
+                <p class="hint" data-i18n="profileHint">档案会注入对话上下文，让回答更贴合你的专业背景。</p>
+                <label class="field"><span>学校</span><input id="profile-school" placeholder="学校" spellcheck="false"></label>
+                <label class="field"><span>专业</span><input id="profile-major" placeholder="专业" spellcheck="false"></label>
+                <label class="field"><span data-i18n="grade">年级</span><input id="profile-grade" placeholder="年级（如：大二）" spellcheck="false"></label>
+                <div class="srow">
+                  <button id="btn-save-profile" class="btn primary small" data-i18n="saveProfile">保存档案</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 拖拽上传遮罩 -->
+  <div id="drag-overlay" class="drag-overlay" hidden>
+    <div class="drag-box"><span class="drag-icon">⬆</span><span data-i18n="dropHint">松开上传到材料库</span></div>
+  </div>
+</body>
+</html>
